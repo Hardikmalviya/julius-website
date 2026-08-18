@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Atmos — A moving collection of worlds</title>
+  <style>
+    :root{
+      --paper:#f4f4f0;
+      --ink:#151515;
+      --muted:#777870;
+      --line:rgba(21,21,21,.12);
+      --glass:rgba(250,250,247,.78);
+      --ease:cubic-bezier(.22,1,.36,1);
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;min-height:100%;background:var(--paper);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    body{overflow:hidden}
+    button{font:inherit;color:inherit}
+    .shell{height:100svh;display:flex;flex-direction:column;overflow:hidden;position:relative}
+    .topbar{height:82px;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(20px,4vw,64px);position:relative;z-index:20}
+    .brand{display:flex;align-items:center;gap:11px;letter-spacing:-.04em;font-weight:650;font-size:15px}
+    .brand-mark{width:23px;height:23px;border:1.5px solid var(--ink);border-radius:50%;position:relative}
+    .brand-mark:after{content:"";position:absolute;width:7px;height:7px;background:var(--ink);border-radius:50%;left:6px;top:6px}
+    .top-note{font-size:11px;text-transform:uppercase;letter-spacing:.18em;color:var(--muted)}
+    .hero-copy{position:absolute;z-index:12;left:clamp(20px,4vw,64px);top:clamp(118px,17vh,170px);pointer-events:none;max-width:440px}
+    .eyebrow{font-size:11px;letter-spacing:.19em;text-transform:uppercase;color:var(--muted);margin:0 0 20px;animation:rise .9s var(--ease) both}
+    h1{font-size:clamp(40px,5.4vw,82px);font-weight:500;line-height:.92;letter-spacing:-.075em;margin:0;max-width:560px;animation:rise 1s .06s var(--ease) both}
+    .subcopy{font-size:clamp(13px,1.2vw,16px);line-height:1.5;color:#66675f;max-width:280px;margin:25px 0 0;animation:rise 1s .12s var(--ease) both}
+    .canvas-wrap{position:absolute;inset:82px 0 0;overflow:hidden;cursor:grab;touch-action:none}
+    .canvas-wrap.is-dragging{cursor:grabbing}
+    .canvas{position:absolute;left:50%;top:50%;width:2500px;height:1550px;will-change:transform}
+    .canvas:before{content:"";position:absolute;inset:-300px;background-image:radial-gradient(rgba(20,20,20,.1) .7px,transparent .7px);background-size:18px 18px;mask-image:linear-gradient(90deg,transparent,black 26%,black 75%,transparent);opacity:.22;pointer-events:none}
+    .art-card{position:absolute;width:clamp(185px,18vw,315px);aspect-ratio:1.27/1;border:0;padding:0;overflow:hidden;border-radius:4px;background:#ddd;box-shadow:0 16px 40px rgba(45,43,32,.13);transform:translateZ(0);transition:transform .55s var(--ease),box-shadow .55s var(--ease),filter .55s var(--ease);cursor:pointer}
+    .art-card:hover{transform:translateY(-10px) rotate(.2deg) scale(1.02);box-shadow:0 28px 52px rgba(45,43,32,.21);z-index:5}
+    .art-card:focus-visible{outline:2px solid var(--ink);outline-offset:5px}
+    .art-card img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+    .card-meta{position:absolute;left:12px;right:12px;bottom:10px;display:flex;align-items:center;justify-content:space-between;color:white;font-size:10px;letter-spacing:.08em;text-transform:uppercase;text-shadow:0 1px 10px rgba(0,0,0,.3);opacity:0;transform:translateY(4px);transition:.4s var(--ease)}
+    .art-card:hover .card-meta{opacity:1;transform:none}
+    .download-dot{width:22px;height:22px;border:1px solid rgba(255,255,255,.7);border-radius:50%;display:grid;place-items:center;font-size:13px}
+    .canvas-label{position:absolute;left:50%;bottom:-15px;transform:translateX(-50%);font-size:11px;text-transform:uppercase;letter-spacing:.17em;color:var(--muted);white-space:nowrap}
+    .bottom-ui{position:absolute;left:clamp(20px,4vw,64px);right:clamp(20px,4vw,64px);bottom:26px;z-index:15;display:flex;align-items:flex-end;justify-content:space-between;pointer-events:none}
+    .drag-hint{display:flex;align-items:center;gap:13px;font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);animation:fade 1.3s 1s both}
+    .drag-icon{width:31px;height:31px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;background:rgba(244,244,240,.6);backdrop-filter:blur(10px)}
+    .drag-icon svg{width:14px}
+    .count{font-variant-numeric:tabular-nums;font-size:11px;color:var(--muted);letter-spacing:.13em}
+    .veil{position:absolute;z-index:10;pointer-events:none;inset:82px 0 0;background:linear-gradient(90deg,var(--paper) 0,transparent 15%,transparent 79%,var(--paper) 100%),linear-gradient(0deg,var(--paper) 0,transparent 13%,transparent 85%,var(--paper) 100%);opacity:.78}
+    .modal{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:30px;background:rgba(20,20,18,.38);backdrop-filter:blur(12px);opacity:0;pointer-events:none;transition:opacity .4s var(--ease)}
+    .modal.open{opacity:1;pointer-events:auto}
+    .modal-card{position:relative;width:min(900px,92vw);background:var(--paper);padding:10px;transform:translateY(20px) scale(.98);transition:transform .5s var(--ease);box-shadow:0 30px 90px rgba(0,0,0,.2)}
+    .modal.open .modal-card{transform:none}
+    .modal-card img{display:block;width:100%;max-height:68svh;object-fit:cover}
+    .modal-footer{display:flex;align-items:center;justify-content:space-between;padding:18px 8px 8px}
+    .modal-title{font-size:13px;letter-spacing:-.02em}
+    .actions{display:flex;gap:8px}
+    .action{border:1px solid var(--line);border-radius:999px;background:transparent;padding:9px 14px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:.3s}
+    .action:hover{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+    .close{position:absolute;right:-10px;top:-42px;width:30px;height:30px;border:1px solid rgba(255,255,255,.6);color:white;border-radius:50%;background:transparent;cursor:pointer}
+    @keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+    @keyframes fade{from{opacity:0}to{opacity:1}}
+    @media(max-width:700px){
+      .topbar{height:68px}.canvas-wrap,.veil{inset-top:68px}
+      .hero-copy{top:96px;max-width:280px}.subcopy{margin-top:18px;max-width:220px}
+      .canvas{width:1700px;height:1200px}.art-card{width:190px}.top-note{display:none}
+      .bottom-ui{bottom:18px}.drag-hint span{display:none}.drag-icon{width:36px;height:36px}
+      .card-meta{opacity:1;transform:none}
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark"></span><span>atmos</span></div>
+      <div class="top-note">A moving collection of worlds</div>
+    </header>
+
+    <section class="hero-copy" aria-label="Introduction">
+      <p class="eyebrow">01 — Background library</p>
+      <h1>Find a world<br>to live in.</h1>
+      <p class="subcopy">Drift through a collection of generated atmospheres. Click any frame to preview and download.</p>
+    </section>
+
+    <div class="canvas-wrap" id="viewport" aria-label="Draggable background gallery">
+      <div class="canvas" id="canvas"></div>
+    </div>
+    <div class="veil"></div>
+    <div class="bottom-ui">
+      <div class="drag-hint"><span class="drag-icon"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M6 8.5 3.5 11 6 13.5M14 8.5l2.5 2.5-2.5 2.5M4 11h12"/></svg></span><span>Drag to explore</span></div>
+      <div class="count"><span id="current">14</span> / 14 worlds</div>
+    </div>
+  </main>
+
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Background preview">
+    <div class="modal-card">
+      <button class="close" id="close" aria-label="Close preview">×</button>
+      <img id="modalImage" alt="">
+      <div class="modal-footer">
+        <div class="modal-title" id="modalTitle">World 01</div>
+        <div class="actions"><button class="action" id="download">Download</button><button class="action" id="close2">Close</button></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const palettes = [
+      ['#dce8e1','#758d86','#1c3d3a'],['#f5c3a6','#be5a49','#482a31'],['#d2d4ef','#6c70a6','#29294d'],
+      ['#e8dfbe','#a99762','#514c38'],['#d8eff0','#6eafb8','#143a48'],['#efc7d6','#a84f7b','#391d47'],
+      ['#e8d5c0','#c06c46','#4e2c25'],['#ded9ef','#8d7abb','#302052'],['#f0e8d0','#d2a448','#6f3c2a'],
+      ['#cfe1d0','#629372','#1e483a'],['#e7d5ca','#ad7c6d','#4a2a31'],['#d4e6ee','#7093bb','#22384d'],
+      ['#e8dff1','#a77cc2','#332152'],['#e6e1d6','#92958c','#363834']
+    ];
+    const positions = [
+      [9,17,-4],[26,5,4],[46,20,-3],[67,8,5],[83,28,-4],[17,46,3],[37,57,-5],[59,43,4],[78,59,-3],
+      [4,75,3],[25,82,-3],[47,77,4],[67,86,-4],[84,76,3]
+    ];
+    const titles = ['Moss memory','Soft collision','Blue hour','Golden field','After the rain','Petal engine','Dust ritual','Quiet gravity','Sun room','Green signal','Rose static','Cold bloom','Violet trace','Still matter'];
+    const canvas = document.querySelector('#canvas');
+    const svgData = (i) => {
+      const [a,b,c] = palettes[i];
+      const seeds = [13,29,47,71,83,101,131,151,173,193,211,227,241,263];
+      const s = seeds[i];
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 710">
+        <defs>
+          <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${a}"/><stop offset=".52" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient>
+          <filter id="blur"><feGaussianBlur stdDeviation="45"/></filter>
+          <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="table" tableValues="0 .12"/></feComponentTransfer></filter>
+        </defs>
+        <rect width="900" height="710" fill="url(#g)"/>
+        <g filter="url(#blur)" opacity=".75">
+          <ellipse cx="${130+s}" cy="${160+s%80}" rx="240" ry="170" fill="${i%2?'#fff0d9':'#d7fff2'}"/>
+          <ellipse cx="${660-s%90}" cy="${450+s%70}" rx="310" ry="210" fill="${i%3?'#432c62':'#f8b86e'}"/>
+          <circle cx="${430+s%100}" cy="${250+s%100}" r="150" fill="${i%2?'#fb7185':'#71b7c0'}"/>
+        </g>
+        <path d="M-80 610 C 130 ${450+s%60}, 190 ${740-s%50}, 420 560 S 720 400, 980 510 L980 760 -80 760Z" fill="${c}" opacity=".58"/>
+        <path d="M-40 170 C 240 ${80+s%60}, 390 ${260+s%70}, 930 90" fill="none" stroke="white" stroke-opacity=".22" stroke-width="3"/>
+        <rect width="900" height="710" filter="url(#grain)" opacity=".42"/>
+      </svg>`;
+    };
+    const urls = palettes.map((_, i) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgData(i)));
+    positions.forEach((p,i)=>{
+      const card=document.createElement('button');
+      card.className='art-card'; card.style.left=p[0]+'%'; card.style.top=p[1]+'%'; card.style.transform=`rotate(${p[2]}deg)`;
+      card.setAttribute('aria-label',`Preview ${titles[i]}`);
+      card.innerHTML=`<img src="${urls[i]}" alt="${titles[i]} abstract background"><span class="card-meta"><span>${String(i+1).padStart(2,'0')} / ${titles[i]}</span><span class="download-dot">↗</span></span>`;
+      card.addEventListener('click',()=>openModal(i)); canvas.appendChild(card);
+    });
+
+    let x=0,y=0,targetX=0,targetY=0,velX=0,velY=0,drag=false,lastX=0,lastY=0,lastT=0;
+    const viewport=document.querySelector('#viewport');
+    function clamp(v,min,max){return Math.max(min,Math.min(max,v))}
+    function render(){ 
+      if(!drag){targetX+=velX;targetY+=velY;velX*=.94;velY*=.94}
+      targetX=clamp(targetX,-850,350);targetY=clamp(targetY,-500,250);
+      x+=(targetX-x)*.11;y+=(targetY-y)*.11;
+      canvas.style.transform=`translate3d(calc(-50% + ${x}px), calc(-50% + ${y}px), 0)`;
+      requestAnimationFrame(render);
+    }
+    viewport.addEventListener('pointerdown',e=>{drag=true;viewport.classList.add('is-dragging');lastX=e.clientX;lastY=e.clientY;lastT=performance.now();velX=velY=0;viewport.setPointerCapture(e.pointerId)});
+    viewport.addEventListener('pointermove',e=>{if(!drag)return;const now=performance.now(),dt=Math.max(8,now-lastT);const dx=e.clientX-lastX,dy=e.clientY-lastY;targetX+=dx;targetY+=dy;velX=dx/dt*16;velY=dy/dt*16;lastX=e.clientX;lastY=e.clientY;lastT=now});
+    const endDrag=()=>{drag=false;viewport.classList.remove('is-dragging')};
+    viewport.addEventListener('pointerup',endDrag);viewport.addEventListener('pointercancel',endDrag);
+    viewport.addEventListener('wheel',e=>{e.preventDefault();targetX-=e.deltaX*.7;targetY-=e.deltaY*.7;velX=-e.deltaX*.25;velY=-e.deltaY*.25},{passive:false});
+    render();
+
+    const modal=document.querySelector('#modal'), modalImage=document.querySelector('#modalImage'), modalTitle=document.querySelector('#modalTitle');
+    let active=0;
+    function openModal(i){active=i;modalImage.src=urls[i];modalImage.alt=titles[i];modalTitle.textContent=`${String(i+1).padStart(2,'0')} — ${titles[i]}`;modal.classList.add('open')}
+    function closeModal(){modal.classList.remove('open')}
+    document.querySelector('#close').onclick=closeModal;document.querySelector('#close2').onclick=closeModal;
+    modal.addEventListener('click',e=>{if(e.target===modal)closeModal()});
+    document.querySelector('#download').onclick=()=>{const a=document.createElement('a');a.href=urls[active];a.download=`atmos-${titles[active].toLowerCase().replaceAll(' ','-')}.svg`;a.click()};
+    document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+  </script>
+</body>
+</html>
